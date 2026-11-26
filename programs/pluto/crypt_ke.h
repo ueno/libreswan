@@ -38,6 +38,10 @@ typedef stf_status (ke_and_nonce_cb)(struct state *st, struct msg_digest *md,
 void submit_ke_and_nonce(struct state *st, const struct dh_desc *dh,
 			 ke_and_nonce_cb *cb, where_t where);
 
+void submit_ke_and_nonce_for_child(struct state *st, struct child_sa *child,
+				   const struct dh_desc *dh,
+				   ke_and_nonce_cb *cb, where_t where);
+
 /*
  * KE and NONCE
  */

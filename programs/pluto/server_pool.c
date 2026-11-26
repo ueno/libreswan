@@ -79,6 +79,7 @@ struct job {
 	const struct task_handler *handler;
 	struct list_entry backlog;
 	so_serial_t so_serialno;		/* sponsoring state-object's serial number */
+	so_serial_t task_so;			/* sponsoring state-object's serial number */
 	bool cancelled;
 	where_t where;
 	job_id_t job_id;
@@ -311,11 +312,12 @@ static void inline_worker(const char *story UNUSED, struct state *unused_st UNUS
  *
  */
 
-void submit_task(const struct logger *logger,
-		 struct state *st,
-		 struct task *task,
-		 const struct task_handler *handler,
-		 where_t where)
+void submit_task_with_task_sa(const struct logger *logger,
+			      struct state *st,
+			      struct state *task_sa,
+			      struct task *task,
+			      const struct task_handler *handler,
+			      where_t where)
 {
 	if (st->st_offloaded_task != NULL) {
 		llog_pexpect(st->st_logger, where,
@@ -333,6 +335,7 @@ void submit_task(const struct logger *logger,
 	passert(st->st_serialno != SOS_NOBODY);
 	passert(job->so_serialno == SOS_NOBODY);
 	job->so_serialno = st->st_serialno;
+	job->task_so = task_sa->st_serialno;
 
 	/*
 	 * set up the id
@@ -349,8 +352,8 @@ void submit_task(const struct logger *logger,
 	/*
 	 * Save in case it needs to be cancelled.
 	 */
-	st->st_offloaded_task = job;
-	st->st_offloaded_task_in_background = false;
+	task_sa->st_offloaded_task = job;
+	task_sa->st_offloaded_task_in_background = false;
 	job->logger = clone_logger(logger, HERE);
 	dbg(PRI_JOB": added to pending queue", pri_job(job));
 
@@ -379,6 +382,15 @@ void submit_task(const struct logger *logger,
 		/* add to backlog */
 		message_helpers(job);
 	}
+}
+
+void submit_task(const struct logger *logger,
+		 struct state *st,
+		 struct task *task,
+		 const struct task_handler *handler,
+		 where_t where)
+{
+	submit_task_with_task_sa(logger, st, st, task, handler, where);
 }
 
 void delete_cryptographic_continuation(struct state *st)
@@ -420,6 +432,7 @@ static stf_status handle_helper_answer(struct state *st,
 	passert(in_main_thread());
 	struct job *job = arg;
 	passert(job->handler != NULL);
+	struct state *task_sa = state_by_serialno(job->task_so);
 
 	/*
 	 * call the continuation (skip if suppressed)
@@ -433,6 +446,10 @@ static stf_status handle_helper_answer(struct state *st,
 	} else if (st == NULL) {
 		/* oops, the state disappeared! */
 		llog_pexpect(job->logger, HERE, PRI_JOB": state disappeared!", pri_job(job));
+		status = STF_SKIP_COMPLETE_STATE_TRANSITION;
+	} else if (task_sa == NULL) {
+		/* oops, the task state disappeared! */
+		llog_pexpect(job->logger, HERE, PRI_JOB": task disappeared!", pri_job(job));
 		status = STF_SKIP_COMPLETE_STATE_TRANSITION;
 	} else {
 		dbg(PRI_JOB": calling state's callback function", pri_job(job));

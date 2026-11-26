@@ -962,7 +962,7 @@ stf_status process_v2_CREATE_CHILD_SA_request(struct ike_sa *ike,
 	 * acting more like a flag or perhaps, even though DH
 	 * was negotiated it can be ignored?
 	 */
-	submit_ke_and_nonce(&ike->sa,
+	submit_ke_and_nonce_for_child(&ike->sa, larval_child,
 			    larval_child->sa.st_pfs_group != NULL ? larval_child->sa.st_oakley.ta_dh : NULL,
 			    process_v2_CREATE_CHILD_SA_request_continue_1, HERE);
 	return STF_SUSPEND;

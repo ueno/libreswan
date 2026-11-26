@@ -66,6 +66,13 @@ extern void submit_task(const struct logger *logger,
 			const struct task_handler *handler,
 			where_t where);
 
+extern void submit_task_with_task_sa(const struct logger *logger,
+				     struct state *st,
+				     struct state *task_sa,
+				     struct task *task,
+				     const struct task_handler *handler,
+				     where_t where);
+
 extern void start_server_helpers(int nhelpers, struct logger *logger);
 void stop_server_helpers(void (*all_server_helpers_stopped)(void));
 void free_server_helper_jobs(struct logger *logger);

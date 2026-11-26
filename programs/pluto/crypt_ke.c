@@ -111,6 +111,16 @@ void submit_ke_and_nonce(struct state *st, const struct dh_desc *dh,
 	submit_task(st->st_logger, st, task, &ke_and_nonce_handler, where);
 }
 
+void submit_ke_and_nonce_for_child(struct state *st, struct child_sa *child,
+				   const struct dh_desc *dh,
+				   ke_and_nonce_cb *cb, where_t where)
+{
+	struct task *task = alloc_thing(struct task, "dh");
+	task->dh = dh;
+	task->cb = cb;
+	submit_task_with_task_sa(st->st_logger, st, &child->sa, task, &ke_and_nonce_handler, where);
+}
+
 /*
  * Process KE values.
  */
