@@ -46,7 +46,7 @@
 #include "server.h"		/* for pluto_sock_bufsize */
 #include "iface.h"
 #include "demux.h"
-#include "state_db.h"		/* for state_by_ike_spis() */
+#include "state_db.h"		/* for state_by_ike_spis(), FOR_EACH_STATE_NEW2OLD */
 #include "log.h"
 #include "ip_info.h"
 #include "nat_traversal.h"	/* for nat_traversal_enabled which seems like a broken idea */
@@ -333,6 +333,16 @@ static enum iface_read_status iketcp_read_packet(struct iface_endpoint *ifp,
 		case IFACE_READ_ABORT:
 		case IFACE_READ_EOF:
 		case IFACE_READ_ERROR:
+			/* Unclaim ownership of ifp in st_interface,
+			 * but do not free it. It will be freed in
+			 * process_iface_packet.
+			 */
+			struct state *st = NULL;
+			FOR_EACH_STATE_NEW2OLD(st) {
+				if (st->st_interface == ifp) {
+					st->st_interface = NULL;
+				}
+			}
 			return IFACE_READ_ABORT;
 		}
 		bad_case(status);
